@@ -1,1 +1,4 @@
 *.DS_Store
+*__pycache__*
+*uv.lock
+*living_room_traj2_frei_png*

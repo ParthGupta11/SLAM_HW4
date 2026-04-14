@@ -37,7 +37,24 @@ class Map:
         Returns:
             None, update map properties IN PLACE
         """
-        pass
+        points_world = (R @ points.T + t).T
+        normals_world = (R @ normals.T).T
+
+        prev_points = self.points[indices]
+        prev_normals = self.normals[indices]
+        prev_colors = self.colors[indices]
+        prev_weights = self.weights[indices]
+
+        new_points = (prev_points * prev_weights + points_world) / (prev_weights + 1)
+        new_normals = (prev_normals * prev_weights + normals_world) / (prev_weights + 1)
+        new_normals = new_normals / np.linalg.norm(new_normals, axis=1, keepdims=True)
+        new_colors = (prev_colors * prev_weights + colors) / (prev_weights + 1)
+        new_weights = prev_weights + 1
+
+        self.points[indices] = new_points
+        self.normals[indices] = new_normals
+        self.colors[indices] = new_colors
+        self.weights[indices] = new_weights
 
     def add(self, points, normals, colors, R, t):
         """TODO: implement the add function
@@ -52,7 +69,13 @@ class Map:
         Returns:
             None, update map properties by concatenation
         """
-        pass
+        points_world = (R @ points.T + t).T
+        normals_world = (R @ normals.T).T
+        normals_world = normals_world / np.linalg.norm(normals_world, axis=1, keepdims=True)
+        self.points = np.concatenate((self.points, points_world))
+        self.normals = np.concatenate((self.normals, normals_world))
+        self.colors = np.concatenate((self.colors, colors))
+        self.weights = np.concatenate((self.weights, np.ones((len(points), 1))))
 
     def filter_pass1(self, us, vs, ds, h, w):
         """TODO: implement the filter function
@@ -67,7 +90,8 @@ class Map:
         Returns:
             mask: (N, 1) in bool indicating the valid coordinates
         """
-        return np.zeros_like(us)
+        mask = (us >= 0) & (us < w) & (vs >= 0) & (vs < h) & (ds > 0)
+        return mask
 
     def filter_pass2(
         self, points, normals, input_points, input_normals, dist_diff, angle_diff
@@ -85,7 +109,10 @@ class Map:
         Returns:
             mask: (N, 1) in bool indicating the valid correspondences
         """
-        return np.zeros((len(points)))
+        dist_mask = np.linalg.norm(input_points - points, axis=1) < dist_diff
+        angle_mask = np.sum(normals * input_normals, axis=1) > np.cos(angle_diff)
+        final_mask = dist_mask & angle_mask
+        return final_mask
 
     def fuse(
         self,
@@ -200,7 +227,7 @@ def main(
     path: str,
     start_idx: int = 1,
     end_idx: int = 200,
-    downsample_factor: int = 2,
+    downsample_factor: int = 10,
 ):
     """
     Args:

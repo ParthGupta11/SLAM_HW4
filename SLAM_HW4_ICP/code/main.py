@@ -21,7 +21,7 @@ def main(
     path: str,
     start_idx: int = 1,
     end_idx: int = 200,
-    downsample_factor: int = 2,
+    downsample_factor: int = 10,
 ):
     """
     Args:
