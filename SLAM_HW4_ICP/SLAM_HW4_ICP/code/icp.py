@@ -53,7 +53,13 @@ def find_projective_correspondence(
     target_vs = np.round(target_vs).astype(int)
 
     # TODO: first filter: valid projection
-    mask = np.zeros_like(target_us).astype(bool)
+    mask = (
+        (target_us >= 0)
+        & (target_us < w)
+        & (target_vs >= 0)
+        & (target_vs < h)
+        & (target_ds > 0)
+    )
     # End of TODO
 
     source_indices = source_indices[mask]
@@ -62,7 +68,10 @@ def find_projective_correspondence(
     T_source_points = T_source_points[mask]
 
     # TODO: second filter: apply distance threshold
-    mask = np.zeros_like(target_us).astype(bool)
+    target_pts = target_vertex_map[target_vs, target_us]
+    euclidean_dist = np.linalg.norm(T_source_points - target_pts, axis=1)
+    mask = euclidean_dist < dist_diff
+
     # End of TODO
 
     source_indices = source_indices[mask]
