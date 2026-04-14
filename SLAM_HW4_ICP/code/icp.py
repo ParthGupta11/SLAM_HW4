@@ -96,6 +96,9 @@ def build_linear_system(source_points, target_points, target_normals, T):
     b = np.zeros((M,))
 
     # TODO: build the linear system
+    A[:, :3] = np.cross(p_prime, n_q)
+    A[:, 3:] = n_q
+    b = np.sum(n_q * (q - p_prime), axis=1)
     # End of TODO
 
     return A, b
@@ -149,7 +152,15 @@ def solve(A, b):
         delta: (6, 1) vector by solving the linear system. You may directly use dense solvers from numpy.
     """
     # TODO: write your relevant solver
-    return np.zeros((6,))
+    H = np.zeros((6, 6))
+    g = np.zeros((6, 1))
+    for i in range(len(A)):
+        H += A[i].T @ A[i]
+        g += A[i].T @ b[i]
+
+    delta = np.linalg.solve(H, g)
+
+    return delta
 
 
 def icp(
