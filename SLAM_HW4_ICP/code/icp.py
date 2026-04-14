@@ -153,10 +153,11 @@ def solve(A, b):
     """
     # TODO: write your relevant solver
     H = np.zeros((6, 6))
-    g = np.zeros((6, 1))
+    g = np.zeros((6,))
     for i in range(len(A)):
-        H += A[i].T @ A[i]
-        g += A[i].T @ b[i]
+        A_i = A[i].reshape(1, 6)
+        H += A_i.T @ A_i
+        g += A[i] * b[i]
 
     delta = np.linalg.solve(H, g)
 
